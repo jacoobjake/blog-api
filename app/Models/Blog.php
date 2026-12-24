@@ -39,15 +39,29 @@ class Blog extends Model
         return [
             'json_content' => 'array',
             'is_published' => 'boolean',
+            'first_published_at' => 'datetime',
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Blog $blog): void {
+            if ($blog->is_published && $blog->first_published_at === null) {
+                $blog->first_published_at = now();
+            }
+        });
+    }
+
+    /**
+     * The slug follows the title until the save that first publishes the post, then never changes.
+     */
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
             ->generateSlugsFrom('title')
             ->saveSlugsTo('slug')
-            ->slugsShouldBeNoLongerThan(50);
+            ->slugsShouldBeNoLongerThan(50)
+            ->skipGenerateWhen(fn (): bool => $this->getOriginal('first_published_at') !== null);
     }
 
     public function authorProfile(): BelongsTo
