@@ -55,6 +55,27 @@ class BlogSlugTest extends TestCase
         $this->assertNotNull($blog->first_published_at);
     }
 
+    public function test_post_created_as_published_keeps_its_slug(): void
+    {
+        $draft = Blog::factory()->make(['title' => 'Original title']);
+
+        $this->actingAs($this->user, 'sanctum')
+            ->postJson('/api/admin/blogs', [
+                'title' => $draft->title,
+                'json_content' => $draft->json_content,
+                'author_profile_id' => $draft->author_profile_id,
+                'is_published' => true,
+                'tags' => [],
+            ])
+            ->assertSuccessful();
+
+        $blog = Blog::where('slug', 'original-title')->firstOrFail();
+        $this->assertNotNull($blog->first_published_at);
+
+        $blog = $this->updateBlog($blog, 'New title', true);
+        $this->assertSame('original-title', $blog->slug);
+    }
+
     public function test_published_slug_does_not_change_when_the_title_does(): void
     {
         $blog = Blog::factory()->published()->create(['title' => 'Original title']);

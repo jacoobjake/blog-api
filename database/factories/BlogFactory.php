@@ -35,21 +35,22 @@ class BlogFactory extends Factory
 
     public function published(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'is_published' => true,
+            'first_published_at' => now(),
         ]);
     }
 
     public function unpublished(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'is_published' => false,
         ]);
     }
 
     public function createdBy(User $user): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'created_by' => $user->id,
             'updated_by' => $user->id,
         ]);
@@ -57,7 +58,7 @@ class BlogFactory extends Factory
 
     public function forAuthorProfile(AuthorProfile $authorProfile): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'author_profile_id' => $authorProfile->id,
         ]);
     }

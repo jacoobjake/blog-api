@@ -30,6 +30,7 @@ class Blog extends Model
         'hero_asset_uuid',
         'author_profile_id',
         'is_published',
+        'first_published_at',
         'created_by',
         'updated_by',
     ];
@@ -41,15 +42,6 @@ class Blog extends Model
             'is_published' => 'boolean',
             'first_published_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::saving(function (Blog $blog): void {
-            if ($blog->is_published && $blog->first_published_at === null) {
-                $blog->first_published_at = now();
-            }
-        });
     }
 
     /**
