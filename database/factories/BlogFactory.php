@@ -6,6 +6,7 @@ use App\Enums\BlogJsonContentType;
 use App\Models\AuthorProfile;
 use App\Models\Blog;
 use App\Models\User;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -33,11 +34,11 @@ class BlogFactory extends Factory
         ];
     }
 
-    public function published(): static
+    public function published(?DateTimeInterface $firstPublishedAt = null): static
     {
         return $this->state(fn (array $attributes) => [
             'is_published' => true,
-            'first_published_at' => now(),
+            'first_published_at' => $firstPublishedAt ?? now(),
         ]);
     }
 

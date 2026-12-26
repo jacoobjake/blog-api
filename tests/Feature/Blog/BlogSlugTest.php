@@ -88,10 +88,9 @@ class BlogSlugTest extends TestCase
 
     public function test_slug_and_first_publish_date_survive_unpublishing_and_republishing(): void
     {
-        $blog = Blog::factory()->published()->create(['title' => 'Original title']);
-        $firstPublishedAt = $blog->fresh()->first_published_at;
+        $firstPublishedAt = now()->subYear()->startOfSecond();
+        $blog = Blog::factory()->published($firstPublishedAt)->create(['title' => 'Original title']);
 
-        $this->travel(1)->days();
         $blog = $this->updateBlog($blog, 'Renamed while unpublished', false);
         $this->assertSame('original-title', $blog->slug);
 
