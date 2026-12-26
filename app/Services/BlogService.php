@@ -15,12 +15,20 @@ class BlogService extends BaseService
         $data['created_by'] = $user_id;
         $data['updated_by'] = $user_id;
 
+        if ($data['is_published'] ?? false) {
+            $data['first_published_at'] = now();
+        }
+
         return parent::store($data);
     }
 
     public function update(array $data): static
     {
         $data['updated_by'] = auth()->id();
+
+        if (($data['is_published'] ?? false) && $this->model?->first_published_at === null) {
+            $data['first_published_at'] = now();
+        }
 
         return parent::update($data);
     }

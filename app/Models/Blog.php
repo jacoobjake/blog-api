@@ -30,6 +30,7 @@ class Blog extends Model
         'hero_asset_uuid',
         'author_profile_id',
         'is_published',
+        'first_published_at',
         'created_by',
         'updated_by',
     ];
@@ -39,15 +40,20 @@ class Blog extends Model
         return [
             'json_content' => 'array',
             'is_published' => 'boolean',
+            'first_published_at' => 'datetime',
         ];
     }
 
+    /**
+     * The slug follows the title until the save that first publishes the post, then never changes.
+     */
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
             ->generateSlugsFrom('title')
             ->saveSlugsTo('slug')
-            ->slugsShouldBeNoLongerThan(50);
+            ->slugsShouldBeNoLongerThan(50)
+            ->skipGenerateWhen(fn (): bool => $this->getOriginal('first_published_at') !== null);
     }
 
     public function authorProfile(): BelongsTo
