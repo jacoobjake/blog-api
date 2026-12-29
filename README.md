@@ -29,6 +29,10 @@ docker compose -f compose.dev.yaml up -d
 
 Run tests with `composer test`.
 
+## Roadmap
+
+See [docs/roadmap.md](docs/roadmap.md).
+
 ## Related Projects
 
 - [blog-fe](../blog-fe) — Next.js frontend
