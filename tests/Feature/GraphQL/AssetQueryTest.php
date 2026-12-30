@@ -6,6 +6,7 @@ use App\Enums\AssetType;
 use App\Models\Asset;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Nuwave\Lighthouse\Testing\MakesGraphQLRequests;
 use Tests\TestCase;
@@ -151,6 +152,55 @@ class AssetQueryTest extends TestCase
         $this->assertNotEmpty($media['mime_type']);
     }
 
+    public function test_thumbnails_are_square_with_a_white_background(): void
+    {
+        config(['media-library.queue_connection_name' => 'sync']);
+
+        $image = imagecreatetruecolor(300, 600);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        ob_start();
+        imagepng($image);
+        $file = UploadedFile::fake()->createWithContent('transparent.png', ob_get_clean());
+
+        $asset = Asset::factory()->image()->forUser($this->user)->create();
+        $asset->addMedia($file)->toMediaCollection('image');
+        $media = $asset->getFirstMedia('image');
+
+        foreach (['thumb_100' => 100, 'thumb_200' => 200] as $conversion => $size) {
+            $thumbnail = imagecreatefromjpeg($media->getPath($conversion));
+
+            $this->assertSame([$size, $size], [imagesx($thumbnail), imagesy($thumbnail)]);
+            $this->assertSame(0xFFFFFF, imagecolorat($thumbnail, 0, 0));
+        }
+    }
+
+    public function test_share_image_is_cropped_to_1200_by_630(): void
+    {
+        config(['media-library.queue_connection_name' => 'sync']);
+
+        $asset = Asset::factory()->image()->forUser($this->user)->create();
+        $asset->addMedia(UploadedFile::fake()->image('photo.png', 1600, 1600))
+            ->toMediaCollection('image');
+
+        $media = $asset->getFirstMedia('image');
+        [$width, $height, $type] = getimagesize($media->getPath('share'));
+
+        $this->assertSame([1200, 630, IMAGETYPE_JPEG], [$width, $height, $type]);
+        $this->assertSame($media->getUrl('share'), $this->queryShareImage($asset));
+    }
+
+    public function test_share_image_is_the_original_until_generated(): void
+    {
+        Queue::fake();
+
+        $asset = Asset::factory()->image()->forUser($this->user)->create();
+        $asset->addMedia(UploadedFile::fake()->image('photo.jpg'))
+            ->toMediaCollection('image');
+
+        $this->assertSame($asset->getFirstMedia('image')->getUrl(), $this->queryShareImage($asset));
+    }
+
     public function test_media_field_returns_null_when_no_media_attached(): void
     {
         $asset = Asset::factory()->image()->forUser($this->user)->create();
@@ -165,5 +215,18 @@ class AssetQueryTest extends TestCase
                          ', ['uuid' => $asset->uuid]);
 
         $this->assertNull($response->json('data.asset.media'));
+    }
+
+    private function queryShareImage(Asset $asset): ?string
+    {
+        return $this->actingAs($this->user, 'sanctum')
+            ->graphQL(/** @lang GraphQL */ '
+                             query ($uuid: String!) {
+                                 asset(uuid: $uuid) {
+                                     media { share_image }
+                                 }
+                             }
+                         ', ['uuid' => $asset->uuid])
+            ->json('data.asset.media.share_image');
     }
 }
