@@ -50,6 +50,9 @@ class Asset extends Model implements HasMedia
                     ->width(200)
                     ->height(200)
                     ->fit(Fit::Crop);
+                $this->addMediaConversion('share')
+                    ->fit(Fit::Crop, 1200, 630)
+                    ->background('#ffffff');
             });
     }
 }

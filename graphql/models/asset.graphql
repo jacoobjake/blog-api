@@ -17,6 +17,9 @@ type AssetMedia {
 
     "200 x 200 thumbnail URL."
     thumbnail_200: String!
+
+    "1200 x 630 image URL for link previews and cards. The original image until it has been generated."
+    share_image: String!
 }
 
 type Asset {
