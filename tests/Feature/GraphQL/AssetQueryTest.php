@@ -152,6 +152,29 @@ class AssetQueryTest extends TestCase
         $this->assertNotEmpty($media['mime_type']);
     }
 
+    public function test_thumbnails_are_square_with_a_white_background(): void
+    {
+        config(['media-library.queue_connection_name' => 'sync']);
+
+        $image = imagecreatetruecolor(300, 600);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        ob_start();
+        imagepng($image);
+        $file = UploadedFile::fake()->createWithContent('transparent.png', ob_get_clean());
+
+        $asset = Asset::factory()->image()->forUser($this->user)->create();
+        $asset->addMedia($file)->toMediaCollection('image');
+        $media = $asset->getFirstMedia('image');
+
+        foreach (['thumb_100' => 100, 'thumb_200' => 200] as $conversion => $size) {
+            $thumbnail = imagecreatefromjpeg($media->getPath($conversion));
+
+            $this->assertSame([$size, $size], [imagesx($thumbnail), imagesy($thumbnail)]);
+            $this->assertSame(0xFFFFFF, imagecolorat($thumbnail, 0, 0));
+        }
+    }
+
     public function test_share_image_is_cropped_to_1200_by_630(): void
     {
         config(['media-library.queue_connection_name' => 'sync']);

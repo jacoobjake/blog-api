@@ -43,13 +43,11 @@ class Asset extends Model implements HasMedia
             ->acceptsMimeTypes(AssetType::Image->acceptedMimeTypes())
             ->registerMediaConversions(function (Media $media) {
                 $this->addMediaConversion('thumb_100')
-                    ->width(100)
-                    ->height(100)
-                    ->fit(Fit::Crop);
+                    ->fit(Fit::Crop, 100, 100)
+                    ->background('#ffffff');
                 $this->addMediaConversion('thumb_200')
-                    ->width(200)
-                    ->height(200)
-                    ->fit(Fit::Crop);
+                    ->fit(Fit::Crop, 200, 200)
+                    ->background('#ffffff');
                 $this->addMediaConversion('share')
                     ->fit(Fit::Crop, 1200, 630)
                     ->background('#ffffff');
